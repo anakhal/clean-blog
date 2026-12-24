@@ -19,8 +19,8 @@ exports.index = async (req, res) => {
     };
     const hierarchy = buildHierarchy(null);
 
-    // 2. Handle Category Selection (Default to 'Algèbre' if none selected, but DON'T redirect)
-    let categoryName = req.query.category;
+    // 2. Handle Category Selection (Express 5: req.query is a read-only getter, so read req.params.category directly)
+    let categoryName = req.params.category || req.query.category;
     
     // 3. Determine Query based on selection
     const query = {
