@@ -78,13 +78,15 @@ exports.index = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(limit);
 
-    // Build canonical and rel="prev"/"next" URLs for SEO
-    const categoryParam = categoryName ? `category=${encodeURIComponent(categoryName)}` : "";
+    // Build canonical and rel="prev"/"next" URLs for SEO (aligned with /chapitre/:category in sitemap.xml)
     const buildPageUrl = (p) => {
-      const parts = [];
-      if (categoryParam) parts.push(categoryParam);
-      if (p > 1) parts.push(`page=${p}`);
-      return parts.length > 0 ? `https://www.mathematiques-bac.org/?${parts.join("&")}` : "https://www.mathematiques-bac.org/";
+      if (categoryName) {
+        const base = `https://www.mathematiques-bac.org/chapitre/${encodeURIComponent(categoryName)}`;
+        return p > 1 ? `${base}?page=${p}` : base;
+      }
+      return p > 1
+        ? `https://www.mathematiques-bac.org/?page=${p}`
+        : "https://www.mathematiques-bac.org/";
     };
 
     const canonical = buildPageUrl(page);
@@ -260,22 +262,41 @@ exports.show = async (req, res) => {
     }
 
     // SEO metadata for individual post
-    const cleanTitle = (post.title || "Exercice").substring(0, 60);
-    // Nettoyage des balises et de la syntaxe LaTeX brute pour une méta-description lisible
-    const cleanBody = (post.body || "")
-      .replace(/<[^>]*>/g, "")
-      .replace(/\$+/g, "")
-      .replace(/\\(frac|sqrt|ln|int|sum|prod|alpha|beta|pi|quad|text)/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .substring(0, 150);
+    const stripHtmlAndLatex = (text) =>
+      String(text || "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/\$\$?/g, "")
+        .replace(/\\[()\[\]]/g, "")
+        .replace(/\\[a-zA-Z]+\*?/g, " ")
+        .replace(/[{}]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
 
-    const postIdentifier = post.slug || post._id;
+    const cleanTitle = stripHtmlAndLatex(post.title || "Exercice").substring(0, 60).trim() || "Exercice";
+    const cleanBody = stripHtmlAndLatex(post.body || "");
+
+    const postIdentifier = encodeURIComponent(String(post.slug || post._id));
     const categoryName = post.category?.name || "Mathématiques Bac";
+
+    const descSuffix = `Exercice corrigé en ${categoryName} (Bac & Lycée).`;
+    const maxExcerptLen = Math.max(50, 155 - descSuffix.length - 4);
+    const excerpt = cleanBody.length > maxExcerptLen
+      ? `${cleanBody.substring(0, maxExcerptLen).trim()}...`
+      : cleanBody;
+    const metaDescription = (excerpt
+      ? `${excerpt} ${descSuffix}`
+      : `${cleanTitle} : ${descSuffix}`
+    ).substring(0, 160).trim();
 
     const seo = {
       title: `${cleanTitle} : Énoncé & Corrigé Détaillé - Bac & Lycée`,
-      description: `${cleanBody}... Exercice et solution détaillée en ${categoryName} pour le Baccalauréat et le Lycée.`,
+      description: metaDescription,
       keywords: `${categoryName.toLowerCase()}, exercice corrigé, bac math, ${cleanTitle.toLowerCase()}, solution mathématiques, high school math`,
       canonical: `https://www.mathematiques-bac.org/post/${postIdentifier}`,
       ogImage: "https://www.mathematiques-bac.org/assets/img/post-bg.jpg",

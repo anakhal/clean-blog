@@ -235,7 +235,7 @@ app.use(limiter);
 if (isProduction) {
     app.use((req, res, next) => {
         if (req.header("x-forwarded-proto") !== "https") {
-            res.redirect(`https://${req.header("host")}${req.url}`);
+            res.redirect(301, `https://${req.header("host")}${req.url}`);
         } else {
             next();
         }
@@ -248,15 +248,18 @@ app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
 
-    // Don't set X-Robots-Tag on main content pages
-    if (!req.path.includes('/admin') &&
-        !req.path.includes('/users') &&
-        !req.path.includes('/login') &&
-        !req.path.includes('/register')) {
+    const isPrivateOrUtilityPath =
+        req.path.startsWith('/admin') ||
+        req.path.startsWith('/users') ||
+        req.path.startsWith('/login') ||
+        req.path.startsWith('/register') ||
+        req.path.startsWith('/search');
+
+    if (!isPrivateOrUtilityPath) {
         // Allow indexing on public pages
         res.setHeader('X-Robots-Tag', 'index, follow');
     } else {
-        // Block indexing on private/admin pages
+        // Block indexing on private/admin/search pages
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
@@ -392,8 +395,26 @@ app.get("/sitemap.xml", sitemapController.generateSitemap);
 app.get("/robots.txt", sitemapController.generateRobots);
 
 // Other routes
-app.get("/about", (req, res) => res.render("about", { showAds: false }));
-app.get("/privacy", (req, res) => res.render("privacy", { showAds: false }));
+app.get("/about", (req, res) =>
+    res.render("about", {
+        showAds: false,
+        seo: {
+            title: "À propos - Mathématiques Bac & Prépas",
+            description: "Découvrez la mission de Mathématiques-Bac.org : exercices corrigés et ressources de mathématiques pour le Bac Sciences Mathématiques et les classes préparatoires.",
+            canonical: "https://www.mathematiques-bac.org/about",
+        },
+    }),
+);
+app.get("/privacy", (req, res) =>
+    res.render("privacy", {
+        showAds: false,
+        seo: {
+            title: "Politique de confidentialité - Mathématiques Bac & Prépas",
+            description: "Politique de confidentialité et protection des données personnelles sur Mathématiques-Bac.org.",
+            canonical: "https://www.mathematiques-bac.org/privacy",
+        },
+    }),
+);
 
 // Start server
 const server = app.listen(port, "0.0.0.0", () => {

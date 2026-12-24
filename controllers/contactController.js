@@ -7,6 +7,11 @@ exports.showContact = (req, res) => {
         error: req.query.error || null,
         success: req.query.success || null,
         showAds: false,
+        seo: {
+            title: "Contact - Mathématiques Bac & Prépas",
+            description: "Contactez l'équipe de Mathématiques-Bac.org pour toute question, suggestion d'exercice ou signalement d'erreur.",
+            canonical: "https://www.mathematiques-bac.org/contact",
+        },
     });
 };
 

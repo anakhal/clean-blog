@@ -1,20 +1,26 @@
 User-agent: *
 Allow: /
 
-# Allow AdSense verification files
+# Allow AdSense verification and rendering assets (CSS/JS/images)
 Allow: /ads.txt
+Allow: /css/
+Allow: /js/
+Allow: /img/
+Allow: /assets/
 
-# Disallow admin and user areas
+# Disallow admin, authentication, and internal search pages
 Disallow: /admin/
 Disallow: /users/
 Disallow: /login
 Disallow: /register
+Disallow: /search
 
-# Allow important pages
+# Allow important public content
 Allow: /about
-Allow: /search
-Allow: /post/*
-Allow: /chapitre/*
+Allow: /privacy
+Allow: /contact
+Allow: /chapitre/
+Allow: /post/
 
 # Sitemap
 Sitemap: https://www.mathematiques-bac.org/sitemap.xml

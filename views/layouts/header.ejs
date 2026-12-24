@@ -11,10 +11,7 @@
         <!-- <meta name="msvalidate.01" content="YOUR_BING_VERIFICATION_CODE" /> -->
 
         <!-- SEO Meta Tags with Safe Fallbacks -->
-        <title>
-                <%= typeof seo !=='undefined' && seo?.title ? seo.title
-                        : 'Mathématiques Bac Marocain - Exercices et Solutions' %>
-        </title>
+        <title><%= typeof seo !== 'undefined' && seo?.title ? seo.title : 'Mathématiques Bac Marocain - Exercices et Solutions' %></title>
         <meta name="description"
                 content="<%= typeof seo !== 'undefined' && seo?.description ? seo.description : 'Exercices et solutions de mathématiques pour le baccalauréat marocain. Cours complets et exercices corrigés.' %>" />
         <meta name="keywords"
@@ -47,7 +44,7 @@
                 content="<%= typeof seo !== 'undefined' && seo?.title ? seo.title : 'Mathématiques Bac & High School Math' %>" />
         <meta property="og:description"
                 content="<%= typeof seo !== 'undefined' && seo?.description ? seo.description : 'Mathématiques pour le baccalauréat et le lycée. Exercices corrigés, cours et solutions. Mathematics exercises and solutions for High School.' %>" />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content="<%= typeof post !== 'undefined' && post ? 'article' : 'website' %>" />
         <meta property="og:url" content="<%= typeof seo !== 'undefined' && seo?.canonical ? seo.canonical : 'https://www.mathematiques-bac.org' %>" />
         <meta property="og:image" content="<%= typeof seo !== 'undefined' && seo?.ogImage ? seo.ogImage : 'https://www.mathematiques-bac.org/assets/img/home-bg.jpg' %>" />
         <meta property="og:image:width" content="1200" />
@@ -62,80 +59,103 @@
         <meta name="twitter:description" content="<%= typeof seo !== 'undefined' && seo?.description ? seo.description : 'Exercices et solutions de mathématiques pour le lycée et le baccalauréat. High School Math Exercises.' %>" />
         <meta name="twitter:image" content="<%= typeof seo !== 'undefined' && seo?.ogImage ? seo.ogImage : 'https://www.mathematiques-bac.org/assets/img/home-bg.jpg' %>" />
 
+        <%
+                const cleanSchemaText = (value, maxLength) => {
+                        const cleaned = String(value || '')
+                                .replace(/<[^>]*>/g, ' ')
+                                .replace(/&nbsp;/gi, ' ')
+                                .replace(/&amp;/gi, '&')
+                                .replace(/&lt;/gi, '<')
+                                .replace(/&gt;/gi, '>')
+                                .replace(/&quot;/gi, '"')
+                                .replace(/&#39;|&apos;/gi, "'")
+                                .replace(/\s+/g, ' ')
+                                .trim();
+                        if (!maxLength || cleaned.length <= maxLength) return cleaned;
+                        return cleaned.substring(0, maxLength).trim();
+                };
+
+                const websiteSchema = {
+                        "@context": "https://schema.org",
+                        "@type": "EducationalWebsite",
+                        "name": "Mathématiques Bac & High School Math",
+                        "description": "Plateforme d'exercices corrigés et de cours de mathématiques pour le lycée et le baccalauréat (Terminale). International High School Mathematics.",
+                        "url": "https://www.mathematiques-bac.org",
+                        "inLanguage": ["fr", "en"],
+                        "publisher": {
+                                "@type": "Organization",
+                                "name": "Mathématiques Bac Marocain",
+                                "url": "https://www.mathematiques-bac.org"
+                        },
+                        "educationalLevel": "SecondaryEducation",
+                        "audience": {
+                                "@type": "EducationalAudience",
+                                "educationalRole": "student"
+                        },
+                        "about": {
+                                "@type": "Thing",
+                                "name": "Mathematics Education"
+                        }
+                };
+        %>
+
         <!-- Structured Data - Educational Website -->
-        <script type="application/ld+json">
-        {
-                "@context": "https://schema.org",
-                "@type": "EducationalWebsite",
-                "name": "Mathématiques Bac & High School Math",
-                "description": "Plateforme d'exercices corrigés e de cours de mathématiques pour le lycée et le baccalauréat (Terminale). International High School Mathematics.",
-                "url": "https://www.mathematiques-bac.org",
-                "inLanguage": ["fr", "en"],
-                "publisher": {
-                        "@type": "Organization",
-                        "name": "Mathématiques Bac Marocain",
-                        "url": "https://www.mathematiques-bac.org"
-                },
-                "educationalLevel": "SecondaryEducation",
-                "audience": {
-                        "@type": "EducationalAudience",
-                        "educationalRole": "student"
-                },
-                "about": {
-                        "@type": "Thing",
-                        "name": "Mathematics Education"
-                }
-        }
-        </script>
+        <script type="application/ld+json"><%- JSON.stringify(websiteSchema).replace(/</g, '\\u003c') %></script>
 
         <!-- Structured Data - BreadcrumbList Schema.org -->
-        <% if (typeof breadcrumbs !== 'undefined' && breadcrumbs && breadcrumbs.length > 0) { %>
-        <script type="application/ld+json">
-        {
-                "@context": "https://schema.org",
-                "@type": "BreadcrumbList",
-                "itemListElement": [
-                <% breadcrumbs.forEach(function(item, index) { %>
-                {
-                        "@type": "ListItem",
-                        "position": <%= index + 1 %>,
-                        "name": "<%= item.name.replace(/"/g, '\\"') %>",
-                        "item": "<%= item.url %>"
-                }<%= index < breadcrumbs.length - 1 ? ',' : '' %>
-                <% }); %>
-                ]
-        }
-        </script>
+        <% if (typeof breadcrumbs !== 'undefined' && Array.isArray(breadcrumbs) && breadcrumbs.length > 0) {
+                const breadcrumbSchema = {
+                        "@context": "https://schema.org",
+                        "@type": "BreadcrumbList",
+                        "itemListElement": breadcrumbs.map((item, index) => ({
+                                "@type": "ListItem",
+                                "position": index + 1,
+                                "name": cleanSchemaText(item.name, 120),
+                                "item": String(item.url || '')
+                        }))
+                };
+        %>
+        <script type="application/ld+json"><%- JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') %></script>
         <% } %>
 
         <!-- Structured Data - Quiz & LearningResource Schema.org -->
-        <% if (typeof post !== 'undefined' && post && post.type === 'exercise') { %>
-        <script type="application/ld+json">
-        {
-                "@context": "https://schema.org",
-                "@type": "Quiz",
-                "name": "<%= (post.title || '').replace(/"/g, '\\"').replace(/\r?\n/g, ' ') %>",
-                "description": "<%= typeof seo !== 'undefined' && seo?.description ? seo.description.replace(/"/g, '\\"').replace(/\r?\n/g, ' ') : 'Exercice corrigé de mathématiques' %>",
-                "educationalLevel": "Baccalauréat / Lycée",
-                "inLanguage": "fr",
-                "learningResourceType": "PracticeProblem",
-                "about": {
-                        "@type": "Thing",
-                        "name": "<%= (post.category && post.category.name ? post.category.name : 'Mathématiques').replace(/"/g, '\\"') %>"
-                },
-                "hasPart": [
-                        {
-                                "@type": "Question",
-                                "name": "<%= (post.title || '').replace(/"/g, '\\"').replace(/\r?\n/g, ' ') %>",
-                                "text": "<%= (post.body || '').replace(/<[^>]*>/g, ' ').replace(/"/g, '\\"').replace(/\r?\n/g, ' ').substring(0, 300).trim() %>",
-                                "acceptedAnswer": {
-                                        "@type": "Answer",
-                                        "text": "<%= (post.solutionId && post.solutionId.body ? post.solutionId.body : 'Consultez la solution sur le site').replace(/<[^>]*>/g, ' ').replace(/"/g, '\\"').replace(/\r?\n/g, ' ').substring(0, 500).trim() %>"
+        <% if (typeof post !== 'undefined' && post && post.type === 'exercise') {
+                const quizTitle = cleanSchemaText(post.title || 'Exercice de mathématiques', 160);
+                const quizDescription = cleanSchemaText(
+                        (typeof seo !== 'undefined' && seo?.description) ? seo.description : 'Exercice corrigé de mathématiques',
+                        200
+                );
+                const quizQuestionText = cleanSchemaText(post.body || post.title || '', 300);
+                const quizAnswerText = cleanSchemaText(
+                        (post.solutionId && post.solutionId.body) ? post.solutionId.body : 'Consultez la solution sur le site',
+                        500
+                );
+                const quizSchema = {
+                        "@context": "https://schema.org",
+                        "@type": "Quiz",
+                        "name": quizTitle,
+                        "description": quizDescription,
+                        "educationalLevel": "Baccalauréat / Lycée",
+                        "inLanguage": "fr",
+                        "learningResourceType": "PracticeProblem",
+                        "about": {
+                                "@type": "Thing",
+                                "name": cleanSchemaText(post.category && post.category.name ? post.category.name : 'Mathématiques', 100)
+                        },
+                        "hasPart": [
+                                {
+                                        "@type": "Question",
+                                        "name": quizTitle,
+                                        "text": quizQuestionText,
+                                        "acceptedAnswer": {
+                                                "@type": "Answer",
+                                                "text": quizAnswerText
+                                        }
                                 }
-                        }
-                ]
-        }
-        </script>
+                        ]
+                };
+        %>
+        <script type="application/ld+json"><%- JSON.stringify(quizSchema).replace(/</g, '\\u003c') %></script>
         <% } %>
         <link rel="icon" type="image/x-icon" href="/assets/favicon.ico" />
         <!-- Font Awesome icons (CSS version for better CSP compatibility)-->
